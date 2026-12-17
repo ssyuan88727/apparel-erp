@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: ${DB_TEST_URL:jdbc:sqlserver://127.0.0.1:1433;databaseName=ApparelERP_Test;encrypt=true;trustServerCertificate=true}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:change_me_in_env}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+ERP_INIT_ADMIN_USERNAME: testadmin
+ERP_INIT_ADMIN_PASSWORD: TestPassword!2026
+
+app:
+  upload:
+    dir: ${ERP_UPLOAD_DIR:./target/test-uploads}

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.finance.mapper.CostVarianceMapper">
+
+    <sql id="varianceFrom">
+        FROM dbo.cost_variances v
+        INNER JOIN dbo.users u ON u.id = v.created_by
+        LEFT JOIN dbo.purchase_orders po
+            ON v.reference_type = N'PURCHASE_ORDER' AND po.id = v.reference_id
+        LEFT JOIN dbo.purchase_returns pr
+            ON v.reference_type = N'PURCHASE_RETURN' AND pr.id = v.reference_id
+    </sql>
+
+    <sql id="varianceWhere">
+        <where>
+            <if test="varianceType != null and varianceType != ''">
+                AND v.variance_type = #{varianceType}
+            </if>
+            <if test="referenceType != null and referenceType != ''">
+                AND v.reference_type = #{referenceType}
+            </if>
+            <if test="referenceId != null">
+                AND v.reference_id = #{referenceId}
+            </if>
+            <if test="startUtc != null">
+                AND v.occurred_at &gt;= #{startUtc}
+            </if>
+            <if test="endUtc != null">
+                AND v.occurred_at &lt; #{endUtc}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.apparel.erp.finance.domain.CostVariance"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.cost_variances (
+            variance_type, reference_type, reference_id, variance_amount, occurred_at, note, created_by
+        )
+        VALUES (
+            #{varianceType}, #{referenceType}, #{referenceId}, #{varianceAmount}, #{occurredAt}, #{note}, #{createdBy}
+        )
+    </insert>
+
+    <select id="selectByReference" resultType="com.apparel.erp.finance.domain.CostVariance"
+            flushCache="true" useCache="false">
+        SELECT
+            id, variance_type, reference_type, reference_id, variance_amount, occurred_at, note, created_by, created_at
+        FROM dbo.cost_variances
+        WHERE reference_type = #{referenceType}
+          AND reference_id = #{referenceId}
+        ORDER BY id DESC
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        <include refid="varianceFrom"/>
+        <include refid="varianceWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.finance.domain.CostVarianceView">
+        SELECT
+            v.id,
+            v.variance_type,
+            v.reference_type,
+            v.reference_id,
+            COALESCE(po.po_no, pr.return_no) AS reference_no,
+            v.variance_amount,
+            v.occurred_at,
+            v.note,
+            v.created_by,
+            u.display_name AS created_by_name,
+            v.created_at
+        <include refid="varianceFrom"/>
+        <include refid="varianceWhere"/>
+        ORDER BY v.occurred_at DESC, v.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+</mapper>

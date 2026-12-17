@@ -1,0 +1,51 @@
+# Deployment JVM option required: -Duser.timezone=UTC
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: apparel-erp
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+  datasource:
+    url: ${DB_URL:jdbc:sqlserver://127.0.0.1:1433;databaseName=ApparelERP;encrypt=true;trustServerCertificate=true}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:change_me_in_env}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+  jackson:
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-handlers-package: com.apparel.erp.common.config
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+
+erp:
+  security:
+    jwt:
+      # Production must inject JWT_SECRET via OS environment variable (>= 32 bytes for HS256)
+      secret: ${JWT_SECRET:dev-only-placeholder-secret-key-at-least-32-bytes}
+      expiration-hours: 12
+    login-rate-limit:
+      max-attempts: 5
+      lockout-minutes: 5
+
+app:
+  upload:
+    # Production recommended: C:\ApparelERP\uploads
+    dir: ${ERP_UPLOAD_DIR:./uploads}

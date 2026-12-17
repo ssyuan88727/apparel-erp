@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.finance.mapper.OperatingExpenseMapper">
+
+    <sql id="expenseFrom">
+        FROM dbo.operating_expenses e
+        LEFT JOIN dbo.purchase_orders po ON po.id = e.purchase_order_id
+        INNER JOIN dbo.users u ON u.id = e.created_by
+    </sql>
+
+    <sql id="expenseWhere">
+        <where>
+            <if test="expenseType != null and expenseType != ''">
+                AND e.expense_type = #{expenseType}
+            </if>
+            <if test="purchaseOrderId != null">
+                AND e.purchase_order_id = #{purchaseOrderId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    e.expense_no LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR e.note LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR po.po_no LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="startUtc != null">
+                AND e.incurred_at &gt;= #{startUtc}
+            </if>
+            <if test="endUtc != null">
+                AND e.incurred_at &lt; #{endUtc}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.apparel.erp.finance.domain.OperatingExpense"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.operating_expenses (
+            expense_no, expense_type, purchase_order_id, amount, incurred_at, note, created_by
+        )
+        VALUES (
+            #{expenseNo}, #{expenseType}, #{purchaseOrderId}, #{amount}, #{incurredAt}, #{note}, #{createdBy}
+        )
+    </insert>
+
+    <select id="findViewById" resultType="com.apparel.erp.finance.domain.OperatingExpenseView"
+            flushCache="true" useCache="false">
+        SELECT
+            e.id,
+            e.expense_no,
+            e.expense_type,
+            e.purchase_order_id,
+            po.po_no,
+            e.amount,
+            e.incurred_at,
+            e.note,
+            e.created_by,
+            u.display_name AS created_by_name,
+            e.created_at
+        <include refid="expenseFrom"/>
+        WHERE e.id = #{id}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        <include refid="expenseFrom"/>
+        <include refid="expenseWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.finance.domain.OperatingExpenseView">
+        SELECT
+            e.id,
+            e.expense_no,
+            e.expense_type,
+            e.purchase_order_id,
+            po.po_no,
+            e.amount,
+            e.incurred_at,
+            e.note,
+            e.created_by,
+            u.display_name AS created_by_name,
+            e.created_at
+        <include refid="expenseFrom"/>
+        <include refid="expenseWhere"/>
+        ORDER BY e.incurred_at DESC, e.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+</mapper>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.catalog.mapper.ShopeeSkuMappingMapper">
+
+    <sql id="shopeeMappingViewColumns">
+        m.id,
+        m.shopee_item_model_code,
+        m.shopee_item_name,
+        m.shopee_model_name,
+        m.sku_id,
+        s.internal_sku_code,
+        sp.name AS spu_name,
+        s.color,
+        s.size,
+        m.is_active,
+        m.created_at,
+        m.updated_at
+    </sql>
+
+    <sql id="shopeeMappingFrom">
+        FROM dbo.shopee_sku_mappings m
+        INNER JOIN dbo.skus s ON s.id = m.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+    </sql>
+
+    <sql id="shopeeMappingWhere">
+        <where>
+            <if test="skuId != null">
+                AND m.sku_id = #{skuId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    m.shopee_item_model_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR m.shopee_item_name LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR s.internal_sku_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR sp.name LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="isActive != null">
+                AND m.is_active = #{isActive}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findById" resultType="com.apparel.erp.catalog.domain.ShopeeSkuMapping">
+        SELECT id, shopee_item_model_code, shopee_item_name, shopee_model_name, sku_id, is_active, created_at, updated_at
+        FROM dbo.shopee_sku_mappings
+        WHERE id = #{id}
+    </select>
+
+    <select id="findViewById" resultType="com.apparel.erp.catalog.domain.ShopeeSkuMappingView">
+        SELECT <include refid="shopeeMappingViewColumns"/>
+        <include refid="shopeeMappingFrom"/>
+        WHERE m.id = #{id}
+    </select>
+
+    <select id="findByShopeeItemModelCode" resultType="com.apparel.erp.catalog.domain.ShopeeSkuMapping">
+        SELECT id, shopee_item_model_code, shopee_item_name, shopee_model_name, sku_id, is_active, created_at, updated_at
+        FROM dbo.shopee_sku_mappings
+        WHERE shopee_item_model_code = #{shopeeItemModelCode}
+    </select>
+
+    <select id="selectActiveByCodes" resultType="com.apparel.erp.catalog.domain.ShopeeSkuMapping"
+            flushCache="true" useCache="false">
+        SELECT id, shopee_item_model_code, shopee_item_name, shopee_model_name, sku_id, is_active, created_at, updated_at
+        FROM dbo.shopee_sku_mappings
+        WHERE is_active = 1
+          AND shopee_item_model_code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        <include refid="shopeeMappingFrom"/>
+        <include refid="shopeeMappingWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.catalog.domain.ShopeeSkuMappingView">
+        SELECT <include refid="shopeeMappingViewColumns"/>
+        <include refid="shopeeMappingFrom"/>
+        <include refid="shopeeMappingWhere"/>
+        ORDER BY m.created_at DESC, m.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <insert id="insert" parameterType="com.apparel.erp.catalog.domain.ShopeeSkuMapping"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.shopee_sku_mappings (shopee_item_model_code, shopee_item_name, shopee_model_name, sku_id, is_active)
+        VALUES (#{shopeeItemModelCode}, #{shopeeItemName}, #{shopeeModelName}, #{skuId}, #{isActive})
+    </insert>
+
+    <update id="update" parameterType="com.apparel.erp.catalog.domain.ShopeeSkuMapping">
+        UPDATE dbo.shopee_sku_mappings
+        SET shopee_item_name = #{shopeeItemName},
+            shopee_model_name = #{shopeeModelName},
+            sku_id = #{skuId},
+            is_active = #{isActive},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

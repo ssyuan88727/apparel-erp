@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.auth.mapper.UserMapper">
+
+    <select id="findByUsername" resultType="com.apparel.erp.auth.domain.User">
+        SELECT id, username, password_hash, display_name, is_active, created_at, updated_at
+        FROM dbo.users
+        WHERE username = #{username}
+    </select>
+
+    <select id="findById" resultType="com.apparel.erp.auth.domain.User">
+        SELECT id, username, password_hash, display_name, is_active, created_at, updated_at
+        FROM dbo.users
+        WHERE id = #{id}
+    </select>
+
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*) FROM dbo.users
+    </select>
+
+    <insert id="insert" parameterType="com.apparel.erp.auth.domain.User"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.users (username, password_hash, display_name, is_active)
+        VALUES (#{username}, #{passwordHash}, #{displayName}, #{isActive})
+    </insert>
+
+</mapper>

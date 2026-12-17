@@ -1,0 +1,585 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>營運儀表板 — 服飾電商 ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E40AF',
+        'secondary': '#334155',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#F1F5F9',
+        'on-secondary-container': '#1E293B',
+        'surface': '#F8FAFC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface': '#334155',
+        'on-surface-strong': '#0F172A',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+        'warning': '#D97706',
+        'on-warning': '#0F172A',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'success': '#16A34A',
+        'on-success': '#052E16',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+      },
+      borderRadius: {
+        'xs': '2px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'drawer-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'drawer-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    body {
+      font-family: "Instrument Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Collapsible Navigation Sidebar -->
+    <aside id="erp-sidebar" class="min-h-[1024px] w-56 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col transition-all duration-drawer-toggle ease-drawer-toggle" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Brand + Collapse Control -->
+      <div class="h-12 px-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+        <div id="sidebar-brand" class="flex items-center gap-gutter-sm overflow-hidden">
+          <div class="w-7 h-7 rounded bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">apparel</span>
+          </div>
+          <span data-design-text-token="title-md" class="sidebar-label font-title text-title-md text-secondary whitespace-nowrap">衣尚電商 ERP</span>
+        </div>
+        <button id="sidebar-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="收合側邊導覽列" aria-expanded="true" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change shrink-0">
+          <span id="sidebar-toggle-icon" class="material-symbols-outlined text-title-lg">menu_open</span>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav aria-label="主導覽列" class="flex-1 p-gutter-sm flex flex-col gap-gutter-xs">
+        <a href="#dashboard" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-primary-container text-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">營運儀表板</span>
+        </a>
+
+        <a href="#products-mapping" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">checkroom</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">商品與映射</span>
+        </a>
+
+        <a href="#inventory" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">庫存管理</span>
+        </a>
+
+        <a href="#procurement-accounting" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">採購與帳務</span>
+        </a>
+
+        <a href="#sales" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">shopping_bag</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">銷售管理</span>
+        </a>
+      </nav>
+
+      <!-- Compact Version Footer -->
+      <div class="p-gutter-md border-t border-outline-variant flex items-center gap-gutter-sm">
+        <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+        <span data-design-text-token="body-sm" class="sidebar-label font-body text-body-sm text-on-surface-variant whitespace-nowrap">門市與電商同步正常</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Compact App Bar -->
+      <header class="h-12 bg-surface-container-lowest border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-lg shrink-0">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-secondary">營運儀表板</h1>
+          <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">更新時間 17:35</span>
+        </div>
+
+        <!-- Operator Profile -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="text-right">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-secondary leading-tight">陳雅婷</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant leading-tight">營運主管</p>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-label text-label-md shrink-0" aria-hidden="true">陳</div>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Top Row: 4 Clickable KPI Alert Cards -->
+        <section aria-label="核心營運警示指標" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+
+          <!-- Card 1: Error / Shortage (#DC2626 accent) -->
+          <a href="#inventory-shortage" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-error shrink-0" aria-hidden="true"></span>
+                <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-secondary">待採購缺口 SKU 數</h2>
+              </div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-error-container text-on-error-container shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-lg">warning</span>
+              </span>
+            </header>
+            <div>
+              <p data-design-text-token="display-md" class="font-display text-display-md text-error tabular-nums">14</p>
+            </div>
+            <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">點擊前往庫存缺口清單</span>
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            </footer>
+          </a>
+
+          <!-- Card 2: Warning / Pending Returns (#D97706 accent) -->
+          <a href="#pending-returns" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-warning shrink-0" aria-hidden="true"></span>
+                <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-secondary">待驗收銷退單數</h2>
+              </div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-warning-container text-on-warning-container shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-lg">assignment_return</span>
+              </span>
+            </header>
+            <div>
+              <p data-design-text-token="display-md" class="font-display text-display-md text-on-warning-container tabular-nums">3</p>
+            </div>
+            <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">點擊前往待驗收作業</span>
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            </footer>
+          </a>
+
+          <!-- Card 3: Warning / Pending Remittance (#D97706 accent) -->
+          <a href="#pending-remittance" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-warning shrink-0" aria-hidden="true"></span>
+                <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-secondary">待確認匯款</h2>
+              </div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-warning-container text-on-warning-container shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-lg">account_balance</span>
+              </span>
+            </header>
+            <div>
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-on-warning-container tabular-nums">2 筆 / NT$ 18,400</p>
+            </div>
+            <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">待廠商確認入帳</span>
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            </footer>
+          </a>
+
+          <!-- Card 4: Success / Completed Orders (#16A34A accent) -->
+          <a href="#completed-orders" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+                <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-secondary">本月已完成訂單</h2>
+              </div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-success-container text-on-success-container shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-lg">check_circle</span>
+              </span>
+            </header>
+            <div>
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-on-success-container tabular-nums">286 筆 / 毛利 NT$ 142,850</p>
+            </div>
+            <footer class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">依完成日統計</span>
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            </footer>
+          </a>
+
+        </section>
+
+        <!-- Bottom Row: 2-Column Chart Cards (60% Left / 40% Right) -->
+        <section aria-label="營運趨勢與熱銷排行" class="grid grid-cols-1 lg:grid-cols-5 gap-gutter-lg items-stretch">
+
+          <!-- Left Card (60% = 3 of 5 cols): 30-Day Revenue & Gross Profit Trend -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-3 h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-secondary">近 30 日營收與毛利趨勢</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">2026/11/17 – 2026/12/16（單位：NT$ 千元）</p>
+              </div>
+              <div class="flex items-center gap-gutter-lg">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-3 h-3 rounded-xs bg-primary inline-block" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-secondary">營收</span>
+                </div>
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-3 h-0.5 bg-success inline-block" aria-hidden="true"></span>
+                  <span class="w-2 h-2 rounded-full bg-success inline-block -ml-2" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-secondary">毛利</span>
+                </div>
+              </div>
+            </header>
+
+            <!-- Compact Summary Strip -->
+            <div class="grid grid-cols-3 gap-gutter-md p-gutter-sm rounded bg-surface border border-outline-variant">
+              <div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">30 日累計營收</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-secondary tabular-nums">NT$ 1,284,600</span>
+              </div>
+              <div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">30 日累計毛利</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-success-container tabular-nums">NT$ 488,150</span>
+              </div>
+              <div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">平均毛利率</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-primary tabular-nums">38.0%</span>
+              </div>
+            </div>
+
+            <!-- Dual-Series Bar (#2563EB) + Line (#16A34A) SVG Chart -->
+            <div class="relative flex-1 min-h-64 flex flex-col justify-end">
+              <div id="trend-tooltip" hidden class="pointer-events-none absolute top-2 right-2 z-10 bg-surface-container-lowest border border-outline-variant rounded px-gutter-md py-gutter-xs text-body-sm tabular-nums">
+                <p id="tt-date" class="font-label text-label-sm text-on-surface-variant"></p>
+                <p id="tt-rev" class="font-label text-label-md text-primary"></p>
+                <p id="tt-profit" class="font-label text-label-md text-on-success-container"></p>
+              </div>
+              <svg id="revenue-profit-chart" viewBox="0 0 720 260" class="w-full h-64 overflow-visible" role="img" aria-label="近 30 日營收長條圖與毛利折線圖">
+                <!-- Gridlines & Y-axis labels rendered by script -->
+              </svg>
+            </div>
+          </article>
+
+          <!-- Right Card (40% = 2 of 5 cols): Top 10 Best-Selling SKUs (Net Sales Volume) -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-2 h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-secondary">近 30 日熱銷 SKU Top 10（淨銷量）</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">已扣除銷退數量之淨出貨件數</p>
+              </div>
+              <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm shrink-0">件數</span>
+            </header>
+
+            <!-- Horizontal Bar Chart (#334155 bars) -->
+            <div id="top-sku-list" class="flex-1 flex flex-col justify-between gap-gutter-sm">
+              <!-- Rows populated cleanly -->
+            </div>
+          </article>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Collapsible sidebar toggle
+      const sidebar = document.getElementById('erp-sidebar');
+      const toggleBtn = document.getElementById('sidebar-toggle');
+      const toggleIcon = document.getElementById('sidebar-toggle-icon');
+      const brandBox = document.getElementById('sidebar-brand');
+      const labels = document.querySelectorAll('.sidebar-label');
+      let collapsed = false;
+
+      if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+          toggleBtn.setAttribute('aria-label', collapsed ? '展開側邊導覽列' : '收合側邊導覽列');
+          toggleIcon.textContent = collapsed ? 'menu' : 'menu_open';
+          if (collapsed) {
+            sidebar.classList.remove('w-56');
+            sidebar.classList.add('w-16');
+            if (brandBox) brandBox.classList.add('hidden');
+            labels.forEach(function (el) { el.classList.add('hidden'); });
+          } else {
+            sidebar.classList.remove('w-16');
+            sidebar.classList.add('w-56');
+            if (brandBox) brandBox.classList.remove('hidden');
+            labels.forEach(function (el) { el.classList.remove('hidden'); });
+          }
+        });
+      }
+
+      // 30-day revenue (NT$ thousands) & gross profit (NT$ thousands) data
+      const dailyData = [
+        { d: '11/17', rev: 34, prof: 13 }, { d: '11/18', rev: 38, prof: 14 },
+        { d: '11/19', rev: 31, prof: 11 }, { d: '11/20', rev: 42, prof: 16 },
+        { d: '11/21', rev: 46, prof: 18 }, { d: '11/22', rev: 55, prof: 21 },
+        { d: '11/23', rev: 51, prof: 19 }, { d: '11/24', rev: 36, prof: 14 },
+        { d: '11/25', rev: 39, prof: 15 }, { d: '11/26', rev: 41, prof: 15 },
+        { d: '11/27', rev: 44, prof: 17 }, { d: '11/28', rev: 48, prof: 19 },
+        { d: '11/29', rev: 58, prof: 22 }, { d: '11/30', rev: 53, prof: 20 },
+        { d: '12/01', rev: 37, prof: 14 }, { d: '12/02', rev: 40, prof: 15 },
+        { d: '12/03', rev: 43, prof: 16 }, { d: '12/04', rev: 45, prof: 17 },
+        { d: '12/05', rev: 49, prof: 19 }, { d: '12/06', rev: 62, prof: 24 },
+        { d: '12/07', rev: 59, prof: 23 }, { d: '12/08', rev: 38, prof: 14 },
+        { d: '12/09', rev: 42, prof: 16 }, { d: '12/10', rev: 44, prof: 17 },
+        { d: '12/11', rev: 47, prof: 18 }, { d: '12/12', rev: 68, prof: 26 },
+        { d: '12/13', rev: 61, prof: 23 }, { d: '12/14', rev: 54, prof: 21 },
+        { d: '12/15', rev: 41, prof: 16 }, { d: '12/16', rev: 45, prof: 17 }
+      ];
+
+      const svg = document.getElementById('revenue-profit-chart');
+      const tooltip = document.getElementById('trend-tooltip');
+      const ttDate = document.getElementById('tt-date');
+      const ttRev = document.getElementById('tt-rev');
+      const ttProfit = document.getElementById('tt-profit');
+
+      if (svg) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const padL = 44;
+        const padR = 12;
+        const padT = 14;
+        const padB = 26;
+        const W = 720;
+        const H = 260;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const maxVal = 75;
+
+        // Horizontal gridlines (0, 25, 50, 75)
+        [0, 25, 50, 75].forEach(function (val) {
+          const y = padT + plotH - (val / maxVal) * plotH;
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', padL);
+          line.setAttribute('x2', W - padR);
+          line.setAttribute('y1', y);
+          line.setAttribute('y2', y);
+          line.setAttribute('stroke', 'currentColor');
+          line.setAttribute('stroke-width', '1');
+          line.setAttribute('class', 'text-outline-variant');
+          svg.appendChild(line);
+
+          const label = document.createElementNS(ns, 'text');
+          label.setAttribute('x', padL - 8);
+          label.setAttribute('y', y + 4);
+          label.setAttribute('text-anchor', 'end');
+          label.setAttribute('fill', 'currentColor');
+          label.setAttribute('class', 'text-on-surface-variant text-label-sm font-label');
+          label.textContent = val === 0 ? '0' : val + 'K';
+          svg.appendChild(label);
+        });
+
+        const step = plotW / dailyData.length;
+        const barW = Math.max(8, step * 0.56);
+        const linePoints = [];
+
+        dailyData.forEach(function (item, idx) {
+          const cx = padL + idx * step + step / 2;
+          const barH = (item.rev / maxVal) * plotH;
+          const barY = padT + plotH - barH;
+
+          // Revenue Bar (#2563EB -> text-primary)
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', cx - barW / 2);
+          rect.setAttribute('y', barY);
+          rect.setAttribute('width', barW);
+          rect.setAttribute('height', barH);
+          rect.setAttribute('rx', '2');
+          rect.setAttribute('fill', 'currentColor');
+          rect.setAttribute('class', 'text-primary opacity-85 hover:opacity-100 cursor-pointer transition-opacity duration-state-change');
+          rect.addEventListener('mouseenter', function () {
+            if (!tooltip) return;
+            ttDate.textContent = '2026/' + item.d;
+            ttRev.textContent = '營收：NT$ ' + (item.rev * 1000).toLocaleString();
+            ttProfit.textContent = '毛利：NT$ ' + (item.prof * 1000).toLocaleString();
+            tooltip.hidden = false;
+          });
+          rect.addEventListener('mouseleave', function () {
+            if (tooltip) tooltip.hidden = true;
+          });
+          svg.appendChild(rect);
+
+          // Gross profit point coordinate
+          const py = padT + plotH - (item.prof / maxVal) * plotH;
+          linePoints.push(cx + ',' + py);
+
+          // X-axis labels every 5 days + last day
+          if (idx % 5 === 0 || idx === dailyData.length - 1) {
+            const xLabel = document.createElementNS(ns, 'text');
+            xLabel.setAttribute('x', cx);
+            xLabel.setAttribute('y', H - 6);
+            xLabel.setAttribute('text-anchor', 'middle');
+            xLabel.setAttribute('fill', 'currentColor');
+            xLabel.setAttribute('class', 'text-on-surface-variant text-label-sm font-label');
+            xLabel.textContent = item.d;
+            svg.appendChild(xLabel);
+          }
+        });
+
+        // Gross Profit Line (#16A34A -> text-success)
+        const polyline = document.createElementNS(ns, 'polyline');
+        polyline.setAttribute('points', linePoints.join(' '));
+        polyline.setAttribute('fill', 'none');
+        polyline.setAttribute('stroke', 'currentColor');
+        polyline.setAttribute('stroke-width', '2');
+        polyline.setAttribute('stroke-linejoin', 'round');
+        polyline.setAttribute('stroke-linecap', 'round');
+        polyline.setAttribute('class', 'text-success pointer-events-none');
+        svg.appendChild(polyline);
+
+        // Gross Profit Dots
+        linePoints.forEach(function (pt, idx) {
+          const coords = pt.split(',');
+          const dot = document.createElementNS(ns, 'circle');
+          dot.setAttribute('cx', coords[0]);
+          dot.setAttribute('cy', coords[1]);
+          dot.setAttribute('r', idx % 2 === 0 || idx === linePoints.length - 1 ? '3' : '2');
+          dot.setAttribute('fill', 'currentColor');
+          dot.setAttribute('class', 'text-success pointer-events-none');
+          svg.appendChild(dot);
+        });
+      }
+
+      // Top 10 SKU Horizontal Bar Chart (#334155 -> bg-secondary)
+      const topSkus = [
+        { sku: 'AW26-KNT-014', name: '羊絨羅紋針織衫', qty: 184 },
+        { sku: 'AW26-DNM-003', name: '高腰直筒丹寧褲', qty: 162 },
+        { sku: 'AW26-SHT-021', name: '牛津紡寬版襯衫', qty: 149 },
+        { sku: 'AW26-COT-008', name: '雙面呢羊毛大衣', qty: 135 },
+        { sku: 'AW26-TEE-011', name: '重磅純棉長袖T', qty: 128 },
+        { sku: 'AW26-SKT-019', name: '百褶毛呢中長裙', qty: 114 },
+        { sku: 'AW26-CRD-005', name: '麻花開襟針織外套', qty: 102 },
+        { sku: 'AW26-TRS-012', name: '垂墜感西裝寬褲', qty: 96 },
+        { sku: 'AW26-VST-007', name: '菱格鋪棉背心', qty: 88 },
+        { sku: 'AW26-DRS-024', name: '針織魚尾連身裙', qty: 79 }
+      ];
+
+      const skuContainer = document.getElementById('top-sku-list');
+      if (skuContainer) {
+        const maxQty = topSkus[0].qty;
+        topSkus.forEach(function (item, idx) {
+          const pct = Math.round((item.qty / maxQty) * 100);
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-12 items-center gap-gutter-sm';
+
+          const labelCol = document.createElement('div');
+          labelCol.className = 'col-span-5 flex items-center gap-gutter-xs min-w-0';
+
+          const rank = document.createElement('span');
+          rank.className = 'font-label text-label-sm text-on-surface-variant tabular-nums w-4 shrink-0';
+          rank.textContent = (idx + 1) + '.';
+
+          const skuText = document.createElement('span');
+          skuText.setAttribute('data-design-text-token', 'label-sm');
+          skuText.className = 'font-label text-label-sm text-secondary tabular-nums truncate';
+          skuText.title = item.sku + ' ' + item.name;
+          skuText.textContent = item.sku;
+
+          labelCol.appendChild(rank);
+          labelCol.appendChild(skuText);
+
+          const barCol = document.createElement('div');
+          barCol.className = 'col-span-5 flex items-center';
+
+          const track = document.createElement('div');
+          track.className = 'w-full h-3.5 rounded-xs bg-surface-container-low overflow-hidden';
+
+          const bar = document.createElement('div');
+          bar.className = 'h-full rounded-xs bg-secondary';
+          bar.style.width = pct + '%';
+
+          track.appendChild(bar);
+          barCol.appendChild(track);
+
+          const qtyCol = document.createElement('div');
+          qtyCol.className = 'col-span-2 text-right';
+
+          const qtySpan = document.createElement('span');
+          qtySpan.setAttribute('data-design-text-token', 'label-md');
+          qtySpan.className = 'font-label text-label-md text-secondary tabular-nums';
+          qtySpan.textContent = item.qty;
+
+          qtyCol.appendChild(qtySpan);
+
+          row.appendChild(labelCol);
+          row.appendChild(barCol);
+          row.appendChild(qtyCol);
+          skuContainer.appendChild(row);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

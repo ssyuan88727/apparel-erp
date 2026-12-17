@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.purchasing.mapper.PurchaseOrderMapper">
+
+    <sql id="poColumns">
+        id, po_no, supplier_id, status, total_amount, purchased_at, note,
+        voided_at, void_reason, created_by, created_at, updated_at
+    </sql>
+
+    <sql id="poSummarySelect">
+        SELECT
+            po.id,
+            po.po_no,
+            po.supplier_id,
+            sup.supplier_code,
+            sup.name AS supplier_name,
+            po.status,
+            po.total_amount,
+            ISNULL((
+                SELECT SUM(pp.amount)
+                FROM dbo.purchase_payments pp
+                WHERE pp.purchase_order_id = po.id
+                  AND pp.status = N'RECONCILED'
+            ), CAST(0.00 AS DECIMAL(18, 2))) AS reconciled_paid_amount,
+            ISNULL((
+                SELECT SUM(pp.amount)
+                FROM dbo.purchase_payments pp
+                WHERE pp.purchase_order_id = po.id
+                  AND pp.status = N'PENDING_CONFIRMATION'
+            ), CAST(0.00 AS DECIMAL(18, 2))) AS pending_paid_amount,
+            ISNULL((
+                SELECT -SUM(scl.amount)
+                FROM dbo.supplier_credit_ledger scl
+                WHERE scl.reference_type = N'PURCHASE_ORDER'
+                  AND scl.reference_id = po.id
+                  AND scl.entry_type IN (N'PURCHASE_OFFSET', N'VOID_REVERSAL')
+            ), CAST(0.00 AS DECIMAL(18, 2))) AS net_credit_offset_amount,
+            po.purchased_at,
+            po.note,
+            po.voided_at,
+            po.void_reason,
+            po.created_by,
+            u.display_name AS created_by_name,
+            po.created_at,
+            po.updated_at
+    </sql>
+
+    <sql id="poFrom">
+        FROM dbo.purchase_orders po
+        INNER JOIN dbo.suppliers sup ON sup.id = po.supplier_id
+        INNER JOIN dbo.users u ON u.id = po.created_by
+    </sql>
+
+    <sql id="poWhere">
+        <where>
+            <if test="supplierId != null">
+                AND po.supplier_id = #{supplierId}
+            </if>
+            <if test="status != null and status != ''">
+                AND po.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    po.po_no LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR po.note LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR sup.name LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR sup.supplier_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="startUtc != null">
+                AND po.purchased_at &gt;= #{startUtc}
+            </if>
+            <if test="endUtc != null">
+                AND po.purchased_at &lt; #{endUtc}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insertHeader" parameterType="com.apparel.erp.purchasing.domain.PurchaseOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.purchase_orders (
+            po_no, supplier_id, status, total_amount, purchased_at, note, created_by
+        )
+        VALUES (
+            #{poNo}, #{supplierId}, #{status}, #{totalAmount}, #{purchasedAt}, #{note}, #{createdBy}
+        )
+    </insert>
+
+    <insert id="insertItem" parameterType="com.apparel.erp.purchasing.domain.PurchaseOrderItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.purchase_order_items (
+            purchase_order_id, sku_id, supplier_sku_code, quantity, unit_cost, line_amount
+        )
+        VALUES (
+            #{purchaseOrderId}, #{skuId}, #{supplierSkuCode}, #{quantity}, #{unitCost}, #{lineAmount}
+        )
+    </insert>
+
+    <select id="findById" resultType="com.apparel.erp.purchasing.domain.PurchaseOrder"
+            flushCache="true" useCache="false">
+        SELECT <include refid="poColumns"/>
+        FROM dbo.purchase_orders
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.apparel.erp.purchasing.domain.PurchaseOrder"
+            flushCache="true" useCache="false">
+        SELECT <include refid="poColumns"/>
+        FROM dbo.purchase_orders WITH (UPDLOCK, ROWLOCK)
+        WHERE id = #{id}
+    </select>
+
+    <select id="findSummaryById" resultType="com.apparel.erp.purchasing.domain.PurchaseOrderSummaryRow"
+            flushCache="true" useCache="false">
+        <include refid="poSummarySelect"/>
+        <include refid="poFrom"/>
+        WHERE po.id = #{id}
+    </select>
+
+    <update id="markVoided">
+        UPDATE dbo.purchase_orders
+        SET status = N'VOIDED',
+            voided_at = #{voidedAt},
+            void_reason = #{voidReason},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectItemsByPurchaseOrderId" resultType="com.apparel.erp.purchasing.domain.PurchaseOrderItemView"
+            flushCache="true" useCache="false">
+        SELECT
+            i.id,
+            i.purchase_order_id,
+            i.sku_id,
+            s.internal_sku_code,
+            sp.name AS spu_name,
+            s.color,
+            s.size,
+            i.supplier_sku_code,
+            i.quantity,
+            i.unit_cost,
+            i.line_amount
+        FROM dbo.purchase_order_items i
+        INNER JOIN dbo.skus s ON s.id = i.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+        WHERE i.purchase_order_id = #{purchaseOrderId}
+        ORDER BY i.id ASC
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        <include refid="poFrom"/>
+        <include refid="poWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.purchasing.domain.PurchaseOrderSummaryRow">
+        <include refid="poSummarySelect"/>
+        <include refid="poFrom"/>
+        <include refid="poWhere"/>
+        ORDER BY po.purchased_at DESC, po.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+</mapper>

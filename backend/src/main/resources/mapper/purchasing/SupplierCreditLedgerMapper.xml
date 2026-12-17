@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Strictly Append-Only mapper for dbo.supplier_credit_ledger: UPDATE and DELETE are permanently forbidden. -->
+<mapper namespace="com.apparel.erp.purchasing.mapper.SupplierCreditLedgerMapper">
+
+    <sql id="sclViewSelect">
+        SELECT
+            l.id,
+            l.supplier_id,
+            l.entry_type,
+            l.reference_type,
+            l.reference_id,
+            COALESCE(po.po_no, pr.return_no) AS reference_no,
+            l.amount,
+            l.balance_after,
+            l.note,
+            l.created_by,
+            u.display_name AS created_by_name,
+            l.created_at
+        FROM dbo.supplier_credit_ledger l
+        INNER JOIN dbo.users u ON u.id = l.created_by
+        LEFT JOIN dbo.purchase_orders po
+            ON l.reference_type = N'PURCHASE_ORDER' AND po.id = l.reference_id
+        LEFT JOIN dbo.purchase_returns pr
+            ON l.reference_type = N'PURCHASE_RETURN' AND pr.id = l.reference_id
+    </sql>
+
+    <sql id="sclWhere">
+        <where>
+            AND l.supplier_id = #{supplierId}
+            <if test="entryType != null and entryType != ''">
+                AND l.entry_type = #{entryType}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.apparel.erp.purchasing.domain.SupplierCreditLedger"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.supplier_credit_ledger (
+            supplier_id, entry_type, reference_type, reference_id,
+            amount, balance_after, note, created_by
+        )
+        VALUES (
+            #{supplierId}, #{entryType}, #{referenceType}, #{referenceId},
+            #{amount}, #{balanceAfter}, #{note}, #{createdBy}
+        )
+    </insert>
+
+    <select id="findViewById" resultType="com.apparel.erp.purchasing.domain.SupplierCreditLedgerView"
+            flushCache="true" useCache="false">
+        <include refid="sclViewSelect"/>
+        WHERE l.id = #{id}
+    </select>
+
+    <select id="findLatestBalanceBySupplierId" resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false">
+        SELECT ISNULL(
+            (
+                SELECT TOP 1 balance_after
+                FROM dbo.supplier_credit_ledger
+                WHERE supplier_id = #{supplierId}
+                ORDER BY id DESC
+            ),
+            CAST(0.00 AS DECIMAL(18, 2))
+        )
+    </select>
+
+    <select id="sumPurchaseOrderOffsetNet" resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false">
+        SELECT ISNULL(SUM(amount), CAST(0.00 AS DECIMAL(18, 2)))
+        FROM dbo.supplier_credit_ledger
+        WHERE reference_type = N'PURCHASE_ORDER'
+          AND reference_id = #{purchaseOrderId}
+          AND entry_type IN (N'PURCHASE_OFFSET', N'VOID_REVERSAL')
+    </select>
+
+    <select id="selectViewsByPurchaseOrderId" resultType="com.apparel.erp.purchasing.domain.SupplierCreditLedgerView"
+            flushCache="true" useCache="false">
+        <include refid="sclViewSelect"/>
+        WHERE l.reference_type = N'PURCHASE_ORDER'
+          AND l.reference_id = #{purchaseOrderId}
+        ORDER BY l.id DESC
+    </select>
+
+    <select id="countBySupplierId" resultType="long"
+            flushCache="true" useCache="false">
+        SELECT COUNT(*)
+        FROM dbo.supplier_credit_ledger l
+        <include refid="sclWhere"/>
+    </select>
+
+    <select id="selectPageBySupplierId" resultType="com.apparel.erp.purchasing.domain.SupplierCreditLedgerView"
+            flushCache="true" useCache="false">
+        <include refid="sclViewSelect"/>
+        <include refid="sclWhere"/>
+        ORDER BY l.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+</mapper>

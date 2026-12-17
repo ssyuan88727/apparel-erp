@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.inventory.mapper.InventoryLedgerMapper">
+
+    <!-- Strictly Append-Only: NO UPDATE or DELETE statements permitted -->
+
+    <insert id="insert" parameterType="com.apparel.erp.inventory.domain.InventoryLedger"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.inventory_ledger (
+            sku_id,
+            change_type,
+            reference_type,
+            reference_id,
+            on_hand_before,
+            on_hand_delta,
+            on_hand_after,
+            reserved_before,
+            reserved_delta,
+            reserved_after,
+            avg_unit_cost_before,
+            transaction_unit_cost,
+            avg_unit_cost_after,
+            note,
+            created_by
+        )
+        VALUES (
+            #{skuId},
+            #{changeType},
+            #{referenceType},
+            #{referenceId},
+            #{onHandBefore},
+            #{onHandDelta},
+            #{onHandAfter},
+            #{reservedBefore},
+            #{reservedDelta},
+            #{reservedAfter},
+            #{avgUnitCostBefore},
+            #{transactionUnitCost},
+            #{avgUnitCostAfter},
+            #{note},
+            #{createdBy}
+        )
+    </insert>
+
+    <select id="countBySkuId" resultType="long">
+        SELECT COUNT(*)
+        FROM dbo.inventory_ledger
+        WHERE sku_id = #{skuId}
+    </select>
+
+    <select id="selectPageBySkuId" resultType="com.apparel.erp.inventory.domain.InventoryLedgerView">
+        SELECT
+            l.id,
+            l.sku_id,
+            l.change_type,
+            l.reference_type,
+            l.reference_id,
+            l.on_hand_before,
+            l.on_hand_delta,
+            l.on_hand_after,
+            l.reserved_before,
+            l.reserved_delta,
+            l.reserved_after,
+            l.avg_unit_cost_before,
+            l.transaction_unit_cost,
+            l.avg_unit_cost_after,
+            l.note,
+            l.created_by,
+            u.display_name AS created_by_name,
+            l.created_at
+        FROM dbo.inventory_ledger l
+        INNER JOIN dbo.users u ON u.id = l.created_by
+        WHERE l.sku_id = #{skuId}
+        ORDER BY l.created_at DESC, l.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+</mapper>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.dashboard.mapper.DashboardMapper">
+
+    <select id="countShortageSkus" resultType="long" flushCache="true" useCache="false">
+        SELECT COUNT(*)
+        FROM dbo.sku_inventories
+        WHERE (on_hand - reserved) &lt; 0
+    </select>
+
+    <select id="countPendingInspectionReturns" resultType="long" flushCache="true" useCache="false">
+        SELECT COUNT(*)
+        FROM dbo.sales_returns
+        WHERE status = N'PENDING_INSPECTION'
+    </select>
+
+    <select id="selectPendingTransferPaymentStats"
+            resultType="com.apparel.erp.dashboard.domain.PendingTransferPaymentStats"
+            flushCache="true" useCache="false">
+        SELECT
+            COUNT(*) AS payment_count,
+            ISNULL(SUM(amount), 0.00) AS total_amount
+        FROM dbo.purchase_payments
+        WHERE status = N'PENDING_CONFIRMATION'
+    </select>
+
+    <select id="selectCompletedSalesStats"
+            resultType="com.apparel.erp.dashboard.domain.MonthlyCompletedSalesStats"
+            flushCache="true" useCache="false">
+        SELECT
+            COUNT(*) AS order_count,
+            ISNULL(SUM(product_total_amount), 0.00) AS total_revenue,
+            ISNULL(SUM(ISNULL(gross_profit, 0.00)), 0.00) AS total_gross_profit
+        FROM dbo.sales_orders
+        WHERE status = N'COMPLETED'
+          AND completed_at &gt;= #{startUtc}
+          AND completed_at &lt; #{endUtc}
+    </select>
+
+    <select id="selectCompletedOrderMetrics"
+            resultType="com.apparel.erp.dashboard.domain.CompletedOrderMetricRow"
+            flushCache="true" useCache="false">
+        SELECT
+            completed_at,
+            product_total_amount,
+            ISNULL(gross_profit, 0.00) AS gross_profit
+        FROM dbo.sales_orders
+        WHERE status = N'COMPLETED'
+          AND completed_at &gt;= #{startUtc}
+          AND completed_at &lt; #{endUtc}
+        ORDER BY completed_at ASC
+    </select>
+
+    <select id="selectTopSellingSkusByNetQty"
+            resultType="com.apparel.erp.dashboard.domain.TopSellingSkuRow"
+            flushCache="true" useCache="false">
+        SELECT
+            s.id AS sku_id,
+            s.internal_sku_code,
+            sp.name AS spu_name,
+            s.color,
+            s.size,
+            SUM(soi.quantity) AS gross_quantity,
+            SUM(soi.returned_quantity) AS returned_quantity,
+            SUM(soi.quantity - soi.returned_quantity) AS net_quantity
+        FROM dbo.sales_order_items soi
+        INNER JOIN dbo.sales_orders so ON so.id = soi.sales_order_id
+        INNER JOIN dbo.skus s ON s.id = soi.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+        WHERE so.status = N'COMPLETED'
+          AND so.completed_at &gt;= #{startUtc}
+          AND so.completed_at &lt; #{endUtc}
+        GROUP BY s.id, s.internal_sku_code, sp.name, s.color, s.size
+        HAVING SUM(soi.quantity - soi.returned_quantity) &gt; 0
+        ORDER BY SUM(soi.quantity - soi.returned_quantity) DESC,
+                 SUM(soi.quantity) DESC,
+                 s.id ASC
+        OFFSET 0 ROWS FETCH NEXT #{limit} ROWS ONLY
+    </select>
+
+</mapper>

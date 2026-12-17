@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.sales.mapper.ExcelColumnMappingMapper">
+
+    <select id="selectAll" resultType="com.apparel.erp.sales.domain.ExcelColumnMapping"
+            flushCache="true" useCache="false">
+        SELECT id, system_field_key, excel_header_name, is_required, updated_at
+        FROM dbo.excel_column_mappings
+        ORDER BY id ASC
+    </select>
+
+    <select id="findBySystemFieldKey" resultType="com.apparel.erp.sales.domain.ExcelColumnMapping"
+            flushCache="true" useCache="false">
+        SELECT id, system_field_key, excel_header_name, is_required, updated_at
+        FROM dbo.excel_column_mappings
+        WHERE system_field_key = #{systemFieldKey}
+    </select>
+
+    <insert id="insert" parameterType="com.apparel.erp.sales.domain.ExcelColumnMapping"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.excel_column_mappings (system_field_key, excel_header_name, is_required)
+        VALUES (#{systemFieldKey}, #{excelHeaderName}, #{isRequired})
+    </insert>
+
+    <update id="updateBySystemFieldKey" parameterType="com.apparel.erp.sales.domain.ExcelColumnMapping">
+        UPDATE dbo.excel_column_mappings
+        SET excel_header_name = #{excelHeaderName},
+            is_required = #{isRequired},
+            updated_at = SYSUTCDATETIME()
+        WHERE system_field_key = #{systemFieldKey}
+    </update>
+
+</mapper>

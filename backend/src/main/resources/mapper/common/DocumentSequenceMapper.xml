@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.common.mapper.DocumentSequenceMapper">
+
+    <select id="nextPoSeq" resultType="long" flushCache="true" useCache="false">
+        SELECT NEXT VALUE FOR dbo.seq_po_no
+    </select>
+
+    <select id="nextPaymentSeq" resultType="long" flushCache="true" useCache="false">
+        SELECT NEXT VALUE FOR dbo.seq_payment_no
+    </select>
+
+    <select id="nextPurchaseReturnSeq" resultType="long" flushCache="true" useCache="false">
+        SELECT NEXT VALUE FOR dbo.seq_purchase_return_no
+    </select>
+
+    <select id="nextAdjustmentSeq" resultType="long" flushCache="true" useCache="false">
+        SELECT NEXT VALUE FOR dbo.seq_adjustment_no
+    </select>
+
+    <select id="nextExpenseSeq" resultType="long" flushCache="true" useCache="false">
+        SELECT NEXT VALUE FOR dbo.seq_expense_no
+    </select>
+
+    <select id="nextSalesReturnSeq" resultType="long" flushCache="true" useCache="false">
+        SELECT NEXT VALUE FOR dbo.seq_sales_return_no
+    </select>
+
+</mapper>

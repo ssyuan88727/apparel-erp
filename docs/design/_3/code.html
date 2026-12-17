@@ -1,0 +1,386 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>訂單報表匯入精靈 — 服飾電商 ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E40AF',
+        'secondary': '#334155',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#F1F5F9',
+        'on-secondary-container': '#1E293B',
+        'surface': '#F8FAFC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface': '#334155',
+        'on-surface-strong': '#0F172A',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+        'warning': '#D97706',
+        'on-warning': '#0F172A',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'success': '#16A34A',
+        'on-success': '#052E16',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+      },
+      borderRadius: {
+        'xs': '2px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'drawer-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'drawer-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'drawer-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    body {
+      font-family: "Instrument Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Collapsible Navigation Sidebar (Shell Parity) -->
+    <aside id="erp-sidebar" class="min-h-[1024px] w-56 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col transition-all duration-drawer-toggle ease-drawer-toggle" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Brand + Collapse Control -->
+      <div class="h-12 px-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+        <div id="sidebar-brand" class="flex items-center gap-gutter-sm overflow-hidden">
+          <div class="w-7 h-7 rounded bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">apparel</span>
+          </div>
+          <span data-design-text-token="title-md" class="sidebar-label font-title text-title-md text-secondary whitespace-nowrap">衣尚電商 ERP</span>
+        </div>
+        <button id="sidebar-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="收合側邊導覽列" aria-expanded="true" class="inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change shrink-0">
+          <span id="sidebar-toggle-icon" class="material-symbols-outlined text-title-lg">menu_open</span>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav aria-label="主導覽列" class="flex-1 p-gutter-sm flex flex-col gap-gutter-xs">
+        <a href="../operations-dashboard/OperationsDashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">營運儀表板</span>
+        </a>
+
+        <a href="../spu-sku-create/SpuSkuCreate.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">checkroom</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">商品與映射</span>
+        </a>
+
+        <a href="#inventory" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">庫存管理</span>
+        </a>
+
+        <a href="../purchase-order-create/PurchaseOrderCreate.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0 text-on-surface-variant" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">採購與帳務</span>
+        </a>
+
+        <a href="#sales" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-primary-container text-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">shopping_bag</span>
+          <span data-design-text-token="label-lg" class="sidebar-label whitespace-nowrap">銷售管理</span>
+        </a>
+      </nav>
+
+      <!-- Compact Version Footer -->
+      <div class="p-gutter-md border-t border-outline-variant flex items-center gap-gutter-sm">
+        <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+        <span data-design-text-token="body-sm" class="sidebar-label font-body text-body-sm text-on-surface-variant whitespace-nowrap">門市與電商同步正常</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Compact App Bar -->
+      <header class="h-12 bg-surface-container-lowest border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-lg shrink-0">
+        <div class="flex items-center gap-gutter-md">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-secondary">銷售管理</span>
+        </div>
+
+        <!-- Operator Profile -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="text-right">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-secondary leading-tight">陳雅婷</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant leading-tight">營運主管</p>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-label text-label-md shrink-0" aria-hidden="true">陳</div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-md">
+
+        <!-- 1. Page Header -->
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-secondary">訂單報表匯入</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">支援 .xlsx 訂單報表兩階段預檢與整批匯入</p>
+        </div>
+
+        <!-- 2. Material Tabs Bar -->
+        <div class="border-b border-outline-variant flex items-center gap-gutter-xl" role="tablist" aria-label="訂單匯入設定與執行">
+          <button type="button" role="tab" aria-selected="false" class="pb-gutter-sm px-gutter-xs border-b-2 border-transparent text-on-surface-variant hover:text-secondary font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">欄位標題對照設定</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" class="pb-gutter-sm px-gutter-xs border-b-2 border-primary text-primary font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">上傳與預檢匯入</span>
+          </button>
+        </div>
+
+        <!-- 3. Top Compact Upload Bar inside Active Tab -->
+        <section aria-label="選擇報表檔案" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-1 min-w-64 items-center gap-gutter-md">
+            <label for="report-file-display" data-design-text-token="label-md" class="font-label text-label-md text-secondary shrink-0">報表檔案</label>
+            <div class="flex-1 flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-title-lg text-success shrink-0" aria-hidden="true">description</span>
+                <span id="report-file-display" data-design-text-token="label-lg" class="font-label text-label-lg text-secondary tabular-nums truncate">orders_report_202612.xlsx</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums shrink-0">(184 KB · 共 128 筆訂單)</span>
+              </div>
+              <label class="cursor-pointer font-label text-label-md text-primary hover:underline shrink-0">
+                <span data-design-text-token="label-md">更換檔案</span>
+                <input type="file" accept=".xlsx,.xls" class="sr-only">
+              </label>
+            </div>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-lg">開始預檢並匯入</span>
+          </button>
+        </section>
+
+        <!-- 4. Prominent #DC2626 Error Alert Banner -->
+        <div role="alert" class="bg-error-container border border-error rounded-md px-gutter-lg py-gutter-md flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-title-lg text-error shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">error</span>
+          <div class="flex-1">
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-error-container">
+              Phase 1 預檢攔截：偵測到 2 筆未綁定通路商品，整批匯入已中斷（未寫入任何資料）。請完成綁定後直接重新匯入。
+            </p>
+          </div>
+        </div>
+
+        <!-- 5. Unbound SKU Resolution Card -->
+        <section aria-labelledby="unbound-sku-heading" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 id="unbound-sku-heading" data-design-text-token="title-lg" class="font-title text-title-lg text-secondary">未綁定通路商品處理清單</h2>
+              <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm tabular-nums">尚餘 <span id="remaining-unbound-count">1</span> 筆未綁定</span>
+            </div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">綁定關係將自動儲存至「商品與映射」</span>
+          </header>
+
+          <!-- Compact Table -->
+          <div class="overflow-x-auto border border-outline-variant rounded">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface border-b border-outline-variant">
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-secondary w-32">狀態</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-secondary w-48">通路商品編碼</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-secondary">通路原始品名</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-secondary w-36">規格名稱</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-secondary w-48 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+
+                <!-- Row 1: Already Bound (#16A34A check + bound internal SKU) -->
+                <tr class="bg-surface-container-lowest">
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-body-sm text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+                      <span data-design-text-token="label-sm">已綁定</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-secondary tabular-nums">
+                    <span data-design-text-token="label-md">24819201_9928171</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-secondary">
+                    <span data-design-text-token="body-md">🔥韓系顯瘦針織上衣</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-variant">
+                    <span data-design-text-token="body-md">黑色 / F</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm text-right">
+                    <span data-design-text-token="label-sm" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">
+                      <span class="material-symbols-outlined text-body-sm text-success" aria-hidden="true">link</span>
+                      KNT-2601-BLK-F
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Row 2: Unbound (#DC2626 badge + "立即綁定" outlined #2563EB button) -->
+                <tr id="unbound-row-2" class="bg-surface-container-lowest">
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span id="row2-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">
+                      <span class="w-1.5 h-1.5 rounded-full bg-error" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm">未綁定</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-md text-secondary tabular-nums">
+                    <span data-design-text-token="label-md">24819201_9928172</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-secondary">
+                    <span data-design-text-token="body-md">🔥韓系顯瘦針織上衣</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-variant">
+                    <span data-design-text-token="body-md">燕麥色 / F</span>
+                  </td>
+                  <td id="row2-action-cell" class="px-gutter-md py-gutter-sm text-right">
+                    <button id="quick-bind-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-1 rounded bg-surface-container-lowest text-primary border border-primary font-label text-label-md hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+                      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_link</span>
+                      <span data-design-text-token="label-md">立即綁定</span>
+                    </button>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 6. Bottom Action Bar inside Card -->
+          <footer class="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm text-on-surface-variant">
+              <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">info</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">原檔案已暫存，無須重新選檔</span>
+            </div>
+
+            <button id="reimport-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">refresh</span>
+              <span data-design-text-token="label-lg">重新匯入原檔案</span>
+            </button>
+          </footer>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Collapsible sidebar toggle
+      const sidebar = document.getElementById('erp-sidebar');
+      const toggleBtn = document.getElementById('sidebar-toggle');
+      const toggleIcon = document.getElementById('sidebar-toggle-icon');
+      const brandBox = document.getElementById('sidebar-brand');
+      const labels = document.querySelectorAll('.sidebar-label');
+      let collapsed = false;
+
+      if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener('click', function () {
+          collapsed = !collapsed;
+          toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+          toggleBtn.setAttribute('aria-label', collapsed ? '展開側邊導覽列' : '收合側邊導覽列');
+          toggleIcon.textContent = collapsed ? 'menu' : 'menu_open';
+          if (collapsed) {
+            sidebar.classList.remove('w-56');
+            sidebar.classList.add('w-16');
+            if (brandBox) brandBox.classList.add('hidden');
+            labels.forEach(function (el) { el.classList.add('hidden'); });
+          } else {
+            sidebar.classList.remove('w-16');
+            sidebar.classList.add('w-56');
+            if (brandBox) brandBox.classList.remove('hidden');
+            labels.forEach(function (el) { el.classList.remove('hidden'); });
+          }
+        });
+      }
+
+      // Interactive quick-bind demo on Row 2
+      const bindBtn = document.getElementById('quick-bind-btn');
+      const row2Badge = document.getElementById('row2-badge');
+      const row2ActionCell = document.getElementById('row2-action-cell');
+      const remainingCount = document.getElementById('remaining-unbound-count');
+
+      if (bindBtn && row2Badge && row2ActionCell) {
+        bindBtn.addEventListener('click', function () {
+          row2Badge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+          row2Badge.innerHTML = '<span class="material-symbols-outlined text-body-sm text-success" style="font-variation-settings: \'FILL\' 1;" aria-hidden="true">check_circle</span><span data-design-text-token="label-sm">已綁定</span>';
+          row2ActionCell.innerHTML = '<span data-design-text-token="label-sm" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums"><span class="material-symbols-outlined text-body-sm text-success" aria-hidden="true">link</span>KNT-2601-OAT-F</span>';
+          if (remainingCount) remainingCount.textContent = '0';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

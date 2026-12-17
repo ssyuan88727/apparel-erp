@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.sales.mapper.SalesOrderMapper">
+
+    <sql id="salesOrderColumns">
+        id, platform_order_no, status, order_created_at, completed_at,
+        product_total_amount, buyer_shipping_fee, seller_voucher, seller_coin_cashback,
+        transaction_fee, service_fee, payment_processing_fee, return_shipping_fee,
+        total_cogs, gross_profit, created_at, updated_at
+    </sql>
+
+    <sql id="salesOrderWhere">
+        <where>
+            <if test="status != null and status != ''">
+                AND so.status = #{status}
+            </if>
+            <if test="platformOrderNo != null and platformOrderNo != ''">
+                AND so.platform_order_no LIKE CONCAT(N'%', #{platformOrderNo}, N'%')
+            </if>
+            <if test="completedStartUtc != null">
+                AND so.completed_at &gt;= #{completedStartUtc}
+            </if>
+            <if test="completedEndUtc != null">
+                AND so.completed_at &lt; #{completedEndUtc}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findById" resultType="com.apparel.erp.sales.domain.SalesOrder"
+            flushCache="true" useCache="false">
+        SELECT <include refid="salesOrderColumns"/>
+        FROM dbo.sales_orders
+        WHERE id = #{id}
+    </select>
+
+    <select id="findSummaryById" resultType="com.apparel.erp.sales.domain.SalesOrderSummaryRow">
+        SELECT
+            so.id,
+            so.platform_order_no,
+            so.status,
+            so.order_created_at,
+            so.completed_at,
+            so.product_total_amount,
+            so.buyer_shipping_fee,
+            so.seller_voucher,
+            so.seller_coin_cashback,
+            so.transaction_fee,
+            so.service_fee,
+            so.payment_processing_fee,
+            so.return_shipping_fee,
+            so.total_cogs,
+            so.gross_profit,
+            ISNULL(agg.item_count, 0) AS item_count,
+            ISNULL(agg.total_quantity, 0) AS total_quantity,
+            ISNULL(agg.total_returned_quantity, 0) AS total_returned_quantity,
+            so.created_at,
+            so.updated_at
+        FROM dbo.sales_orders so
+        LEFT JOIN (
+            SELECT
+                sales_order_id,
+                COUNT(*) AS item_count,
+                SUM(quantity) AS total_quantity,
+                SUM(returned_quantity) AS total_returned_quantity
+            FROM dbo.sales_order_items
+            GROUP BY sales_order_id
+        ) agg ON agg.sales_order_id = so.id
+        WHERE so.id = #{id}
+    </select>
+
+    <select id="selectByPlatformOrderNosForUpdate" resultType="com.apparel.erp.sales.domain.SalesOrder"
+            flushCache="true" useCache="false">
+        SELECT <include refid="salesOrderColumns"/>
+        FROM dbo.sales_orders WITH (UPDLOCK, ROWLOCK)
+        WHERE platform_order_no IN
+        <foreach collection="platformOrderNos" item="orderNo" open="(" separator="," close=")">
+            #{orderNo}
+        </foreach>
+        ORDER BY platform_order_no ASC
+    </select>
+
+    <select id="selectItemsByOrderIds" resultType="com.apparel.erp.sales.domain.SalesOrderItem"
+            flushCache="true" useCache="false">
+        SELECT
+            id, sales_order_id, sku_id, shopee_item_model_code, shopee_item_name,
+            quantity, returned_quantity, unit_price, unit_cost_snapshot
+        FROM dbo.sales_order_items
+        WHERE sales_order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+        ORDER BY sales_order_id ASC, id ASC
+    </select>
+
+    <select id="selectItemViewsByOrderId" resultType="com.apparel.erp.sales.domain.SalesOrderItemView">
+        SELECT
+            i.id,
+            i.sales_order_id,
+            i.sku_id,
+            s.internal_sku_code,
+            sp.name AS spu_name,
+            s.color,
+            s.size,
+            i.shopee_item_model_code,
+            i.shopee_item_name,
+            i.quantity,
+            i.returned_quantity,
+            i.unit_price,
+            i.unit_cost_snapshot
+        FROM dbo.sales_order_items i
+        INNER JOIN dbo.skus s ON s.id = i.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+        WHERE i.sales_order_id = #{orderId}
+        ORDER BY i.id ASC
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM dbo.sales_orders so
+        <include refid="salesOrderWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.sales.domain.SalesOrderSummaryRow">
+        SELECT
+            so.id,
+            so.platform_order_no,
+            so.status,
+            so.order_created_at,
+            so.completed_at,
+            so.product_total_amount,
+            so.buyer_shipping_fee,
+            so.seller_voucher,
+            so.seller_coin_cashback,
+            so.transaction_fee,
+            so.service_fee,
+            so.payment_processing_fee,
+            so.return_shipping_fee,
+            so.total_cogs,
+            so.gross_profit,
+            ISNULL(agg.item_count, 0) AS item_count,
+            ISNULL(agg.total_quantity, 0) AS total_quantity,
+            ISNULL(agg.total_returned_quantity, 0) AS total_returned_quantity,
+            so.created_at,
+            so.updated_at
+        FROM dbo.sales_orders so
+        LEFT JOIN (
+            SELECT
+                sales_order_id,
+                COUNT(*) AS item_count,
+                SUM(quantity) AS total_quantity,
+                SUM(returned_quantity) AS total_returned_quantity
+            FROM dbo.sales_order_items
+            GROUP BY sales_order_id
+        ) agg ON agg.sales_order_id = so.id
+        <include refid="salesOrderWhere"/>
+        ORDER BY COALESCE(so.completed_at, so.created_at) DESC, so.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <insert id="insertHeader" parameterType="com.apparel.erp.sales.domain.SalesOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.sales_orders (
+            platform_order_no, status, order_created_at, completed_at,
+            product_total_amount, buyer_shipping_fee, seller_voucher, seller_coin_cashback,
+            transaction_fee, service_fee, payment_processing_fee, return_shipping_fee,
+            total_cogs, gross_profit
+        )
+        VALUES (
+            #{platformOrderNo}, #{status}, #{orderCreatedAt}, #{completedAt},
+            #{productTotalAmount}, #{buyerShippingFee}, #{sellerVoucher}, #{sellerCoinCashback},
+            #{transactionFee}, #{serviceFee}, #{paymentProcessingFee}, #{returnShippingFee},
+            #{totalCogs}, #{grossProfit}
+        )
+    </insert>
+
+    <update id="updateHeader" parameterType="com.apparel.erp.sales.domain.SalesOrder">
+        UPDATE dbo.sales_orders
+        SET status = #{status},
+            order_created_at = #{orderCreatedAt},
+            completed_at = #{completedAt},
+            product_total_amount = #{productTotalAmount},
+            buyer_shipping_fee = #{buyerShippingFee},
+            seller_voucher = #{sellerVoucher},
+            seller_coin_cashback = #{sellerCoinCashback},
+            transaction_fee = #{transactionFee},
+            service_fee = #{serviceFee},
+            payment_processing_fee = #{paymentProcessingFee},
+            return_shipping_fee = #{returnShippingFee},
+            total_cogs = #{totalCogs},
+            gross_profit = #{grossProfit},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateHeaderCogsAndProfit">
+        UPDATE dbo.sales_orders
+        SET total_cogs = #{totalCogs},
+            gross_profit = #{grossProfit},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+    <insert id="insertItem" parameterType="com.apparel.erp.sales.domain.SalesOrderItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.sales_order_items (
+            sales_order_id, sku_id, shopee_item_model_code, shopee_item_name,
+            quantity, returned_quantity, unit_price, unit_cost_snapshot
+        )
+        VALUES (
+            #{salesOrderId}, #{skuId}, #{shopeeItemModelCode}, #{shopeeItemName},
+            #{quantity}, #{returnedQuantity}, #{unitPrice}, #{unitCostSnapshot}
+        )
+    </insert>
+
+    <update id="updateItemOnComplete">
+        UPDATE dbo.sales_order_items
+        SET unit_price = #{unitPrice},
+            returned_quantity = #{returnedQuantity},
+            unit_cost_snapshot = #{unitCostSnapshot}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateItemReturnedQuantity">
+        UPDATE dbo.sales_order_items
+        SET returned_quantity = #{returnedQuantity}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

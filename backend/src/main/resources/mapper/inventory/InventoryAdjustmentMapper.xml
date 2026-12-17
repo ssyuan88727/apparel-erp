@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.inventory.mapper.InventoryAdjustmentMapper">
+
+    <sql id="adjustmentColumns">
+        id, adjustment_no, reason_type, status, adjusted_at, note, created_by, created_at
+    </sql>
+
+    <sql id="adjustmentWhere">
+        <where>
+            <if test="reasonType != null and reasonType != ''">
+                AND reason_type = #{reasonType}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    adjustment_no LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR note LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="startUtc != null">
+                AND adjusted_at &gt;= #{startUtc}
+            </if>
+            <if test="endUtc != null">
+                AND adjusted_at &lt; #{endUtc}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insertHeader" parameterType="com.apparel.erp.inventory.domain.InventoryAdjustment"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.inventory_adjustments (adjustment_no, reason_type, status, adjusted_at, note, created_by)
+        VALUES (#{adjustmentNo}, #{reasonType}, #{status}, #{adjustedAt}, #{note}, #{createdBy})
+    </insert>
+
+    <insert id="insertItem" parameterType="com.apparel.erp.inventory.domain.InventoryAdjustmentItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.inventory_adjustment_items (adjustment_id, sku_id, quantity, unit_cost_snapshot, note)
+        VALUES (#{adjustmentId}, #{skuId}, #{quantity}, #{unitCostSnapshot}, #{note})
+    </insert>
+
+    <select id="findById" resultType="com.apparel.erp.inventory.domain.InventoryAdjustment">
+        SELECT <include refid="adjustmentColumns"/>
+        FROM dbo.inventory_adjustments
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM dbo.inventory_adjustments
+        <include refid="adjustmentWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.inventory.domain.InventoryAdjustment">
+        SELECT <include refid="adjustmentColumns"/>
+        FROM dbo.inventory_adjustments
+        <include refid="adjustmentWhere"/>
+        ORDER BY adjusted_at DESC, id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="selectItemsByAdjustmentIds" resultType="com.apparel.erp.inventory.domain.InventoryAdjustmentItemView">
+        SELECT
+            i.id,
+            i.adjustment_id,
+            i.sku_id,
+            s.internal_sku_code,
+            sp.name AS spu_name,
+            s.color,
+            s.size,
+            i.quantity,
+            i.unit_cost_snapshot,
+            i.note
+        FROM dbo.inventory_adjustment_items i
+        INNER JOIN dbo.skus s ON s.id = i.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+        WHERE i.adjustment_id IN
+        <foreach collection="adjustmentIds" item="adjustmentId" open="(" separator="," close=")">
+            #{adjustmentId}
+        </foreach>
+        ORDER BY i.adjustment_id ASC, i.id ASC
+    </select>
+
+</mapper>

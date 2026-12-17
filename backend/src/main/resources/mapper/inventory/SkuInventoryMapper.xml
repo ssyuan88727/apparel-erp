@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.inventory.mapper.SkuInventoryMapper">
+
+    <sql id="overviewFrom">
+        FROM dbo.sku_inventories inv
+        INNER JOIN dbo.skus s ON s.id = inv.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+    </sql>
+
+    <sql id="overviewWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    s.internal_sku_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR sp.spu_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR sp.name LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR s.color LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="shortageOnly != null and shortageOnly">
+                AND (inv.on_hand - inv.reserved) &lt; 0
+            </if>
+            <if test="isActive != null">
+                AND s.is_active = #{isActive}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insertInitial">
+        INSERT INTO dbo.sku_inventories (sku_id, on_hand, reserved, avg_unit_cost)
+        VALUES (#{skuId}, 0, 0, 0.0000)
+    </insert>
+
+    <select id="findBySkuId" resultType="com.apparel.erp.inventory.domain.SkuInventory">
+        SELECT sku_id, on_hand, reserved, avg_unit_cost, updated_at
+        FROM dbo.sku_inventories
+        WHERE sku_id = #{skuId}
+    </select>
+
+    <select id="selectBySkuIdsOrderBySkuIdAscForUpdate" resultType="com.apparel.erp.inventory.domain.SkuInventory"
+            flushCache="true" useCache="false">
+        SELECT sku_id, on_hand, reserved, avg_unit_cost, updated_at
+        FROM dbo.sku_inventories WITH (UPDLOCK, ROWLOCK)
+        WHERE sku_id IN
+        <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">
+            #{skuId}
+        </foreach>
+        ORDER BY sku_id ASC
+    </select>
+
+    <update id="updateInventory" parameterType="com.apparel.erp.inventory.domain.SkuInventory">
+        UPDATE dbo.sku_inventories
+        SET on_hand = #{onHand},
+            reserved = #{reserved},
+            avg_unit_cost = #{avgUnitCost},
+            updated_at = SYSUTCDATETIME()
+        WHERE sku_id = #{skuId}
+    </update>
+
+    <select id="countOverviewByCondition" resultType="long">
+        SELECT COUNT(*)
+        <include refid="overviewFrom"/>
+        <include refid="overviewWhere"/>
+    </select>
+
+    <select id="selectOverviewPageByCondition" resultType="com.apparel.erp.inventory.domain.InventoryOverviewRow">
+        SELECT
+            inv.sku_id,
+            sp.id AS spu_id,
+            sp.spu_code,
+            sp.name AS spu_name,
+            s.internal_sku_code,
+            s.color,
+            s.size,
+            COALESCE(s.image_url, sp.image_url) AS image_url,
+            s.is_active AS sku_active,
+            inv.on_hand,
+            inv.reserved,
+            (inv.on_hand - inv.reserved) AS available,
+            inv.avg_unit_cost,
+            inv.updated_at
+        <include refid="overviewFrom"/>
+        <include refid="overviewWhere"/>
+        ORDER BY
+            <if test="shortageOnly != null and shortageOnly">
+                (inv.on_hand - inv.reserved) ASC,
+            </if>
+            s.internal_sku_code ASC,
+            inv.sku_id ASC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+</mapper>

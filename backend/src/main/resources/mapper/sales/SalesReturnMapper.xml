@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.sales.mapper.SalesReturnMapper">
+
+    <sql id="salesReturnSummarySelect">
+        SELECT
+            sr.id,
+            sr.return_no,
+            sr.sales_order_id,
+            so.platform_order_no,
+            sr.status,
+            sr.inspected_at,
+            sr.inspected_by,
+            u.display_name AS inspected_by_name,
+            sr.note,
+            ISNULL(agg.total_return_qty, 0) AS total_return_qty,
+            ISNULL(agg.total_good_qty, 0) AS total_good_qty,
+            ISNULL(agg.total_defective_qty, 0) AS total_defective_qty,
+            sr.created_at,
+            sr.updated_at
+        FROM dbo.sales_returns sr
+        INNER JOIN dbo.sales_orders so ON so.id = sr.sales_order_id
+        LEFT JOIN dbo.users u ON u.id = sr.inspected_by
+        LEFT JOIN (
+            SELECT
+                sales_return_id,
+                SUM(return_qty) AS total_return_qty,
+                SUM(good_qty) AS total_good_qty,
+                SUM(defective_qty) AS total_defective_qty
+            FROM dbo.sales_return_items
+            GROUP BY sales_return_id
+        ) agg ON agg.sales_return_id = sr.id
+    </sql>
+
+    <sql id="salesReturnWhere">
+        <where>
+            <if test="status != null and status != ''">
+                AND sr.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    sr.return_no LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR so.platform_order_no LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="startUtc != null">
+                AND sr.created_at &gt;= #{startUtc}
+            </if>
+            <if test="endUtc != null">
+                AND sr.created_at &lt; #{endUtc}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByIdForUpdate" resultType="com.apparel.erp.sales.domain.SalesReturn"
+            flushCache="true" useCache="false">
+        SELECT id, return_no, sales_order_id, status, inspected_at, inspected_by, note, created_at, updated_at
+        FROM dbo.sales_returns WITH (UPDLOCK, ROWLOCK)
+        WHERE id = #{id}
+    </select>
+
+    <select id="findSummaryById" resultType="com.apparel.erp.sales.domain.SalesReturnSummaryRow"
+            flushCache="true" useCache="false">
+        <include refid="salesReturnSummarySelect"/>
+        WHERE sr.id = #{id}
+    </select>
+
+    <select id="selectSummariesBySalesOrderId" resultType="com.apparel.erp.sales.domain.SalesReturnSummaryRow">
+        <include refid="salesReturnSummarySelect"/>
+        WHERE sr.sales_order_id = #{salesOrderId}
+        ORDER BY sr.created_at DESC, sr.id DESC
+    </select>
+
+    <select id="selectItemsByReturnId" resultType="com.apparel.erp.sales.domain.SalesReturnItem"
+            flushCache="true" useCache="false">
+        SELECT
+            id, sales_return_id, sales_order_item_id, sku_id,
+            return_qty, good_qty, defective_qty, defective_disposition, original_unit_cost
+        FROM dbo.sales_return_items
+        WHERE sales_return_id = #{salesReturnId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectItemViewsByReturnIds" resultType="com.apparel.erp.sales.domain.SalesReturnItemView"
+            flushCache="true" useCache="false">
+        SELECT
+            sri.id,
+            sri.sales_return_id,
+            sri.sales_order_item_id,
+            sri.sku_id,
+            s.internal_sku_code,
+            sp.name AS spu_name,
+            s.color,
+            s.size,
+            soi.shopee_item_model_code,
+            soi.shopee_item_name,
+            sri.return_qty,
+            sri.good_qty,
+            sri.defective_qty,
+            sri.defective_disposition,
+            sri.original_unit_cost
+        FROM dbo.sales_return_items sri
+        INNER JOIN dbo.sales_order_items soi ON soi.id = sri.sales_order_item_id
+        INNER JOIN dbo.skus s ON s.id = sri.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+        WHERE sri.sales_return_id IN
+        <foreach collection="returnIds" item="returnId" open="(" separator="," close=")">
+            #{returnId}
+        </foreach>
+        ORDER BY sri.sales_return_id ASC, sri.id ASC
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM dbo.sales_returns sr
+        INNER JOIN dbo.sales_orders so ON so.id = sr.sales_order_id
+        <include refid="salesReturnWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.sales.domain.SalesReturnSummaryRow">
+        <include refid="salesReturnSummarySelect"/>
+        <include refid="salesReturnWhere"/>
+        ORDER BY sr.created_at DESC, sr.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <insert id="insertHeader" parameterType="com.apparel.erp.sales.domain.SalesReturn"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.sales_returns (return_no, sales_order_id, status, note)
+        VALUES (#{returnNo}, #{salesOrderId}, #{status}, #{note})
+    </insert>
+
+    <insert id="insertItem" parameterType="com.apparel.erp.sales.domain.SalesReturnItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.sales_return_items (
+            sales_return_id, sales_order_item_id, sku_id,
+            return_qty, good_qty, defective_qty, defective_disposition, original_unit_cost
+        )
+        VALUES (
+            #{salesReturnId}, #{salesOrderItemId}, #{skuId},
+            #{returnQty}, #{goodQty}, #{defectiveQty}, #{defectiveDisposition}, #{originalUnitCost}
+        )
+    </insert>
+
+    <update id="updateItemInspection">
+        UPDATE dbo.sales_return_items
+        SET good_qty = #{goodQty},
+            defective_qty = #{defectiveQty},
+            defective_disposition = #{defectiveDisposition}
+        WHERE id = #{id}
+    </update>
+
+    <update id="markCompleted">
+        UPDATE dbo.sales_returns
+        SET status = N'COMPLETED',
+            inspected_at = #{inspectedAt},
+            inspected_by = #{inspectedBy},
+            note = #{note},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

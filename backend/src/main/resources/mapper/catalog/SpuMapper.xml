@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.catalog.mapper.SpuMapper">
+
+    <sql id="spuColumns">
+        id, spu_code, name, category, description, image_url, is_active, created_at, updated_at
+    </sql>
+
+    <sql id="spuWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    spu_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR name LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR category LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="isActive != null">
+                AND is_active = #{isActive}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findById" resultType="com.apparel.erp.catalog.domain.Spu">
+        SELECT <include refid="spuColumns"/>
+        FROM dbo.spus
+        WHERE id = #{id}
+    </select>
+
+    <select id="findBySpuCode" resultType="com.apparel.erp.catalog.domain.Spu">
+        SELECT <include refid="spuColumns"/>
+        FROM dbo.spus
+        WHERE spu_code = #{spuCode}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM dbo.spus
+        <include refid="spuWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.catalog.domain.Spu">
+        SELECT <include refid="spuColumns"/>
+        FROM dbo.spus
+        <include refid="spuWhere"/>
+        ORDER BY created_at DESC, id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <insert id="insert" parameterType="com.apparel.erp.catalog.domain.Spu"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.spus (spu_code, name, category, description, image_url, is_active)
+        VALUES (#{spuCode}, #{name}, #{category}, #{description}, #{imageUrl}, #{isActive})
+    </insert>
+
+    <update id="update" parameterType="com.apparel.erp.catalog.domain.Spu">
+        UPDATE dbo.spus
+        SET name = #{name},
+            category = #{category},
+            description = #{description},
+            image_url = #{imageUrl},
+            is_active = #{isActive},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

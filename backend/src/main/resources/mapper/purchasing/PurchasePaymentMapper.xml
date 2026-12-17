@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.purchasing.mapper.PurchasePaymentMapper">
+
+    <sql id="paymentColumns">
+        id, payment_no, purchase_order_id, supplier_id, payment_method, amount,
+        status, paid_at, reconciled_at, voided_at, note, created_by, created_at, updated_at
+    </sql>
+
+    <sql id="paymentViewSelect">
+        SELECT
+            pp.id,
+            pp.payment_no,
+            pp.purchase_order_id,
+            po.po_no,
+            pp.supplier_id,
+            sup.name AS supplier_name,
+            pp.payment_method,
+            pp.amount,
+            pp.status,
+            pp.paid_at,
+            pp.reconciled_at,
+            pp.voided_at,
+            pp.note,
+            pp.created_by,
+            u.display_name AS created_by_name,
+            pp.created_at,
+            pp.updated_at
+        FROM dbo.purchase_payments pp
+        INNER JOIN dbo.purchase_orders po ON po.id = pp.purchase_order_id
+        INNER JOIN dbo.suppliers sup ON sup.id = pp.supplier_id
+        INNER JOIN dbo.users u ON u.id = pp.created_by
+    </sql>
+
+    <insert id="insert" parameterType="com.apparel.erp.purchasing.domain.PurchasePayment"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.purchase_payments (
+            payment_no, purchase_order_id, supplier_id, payment_method, amount,
+            status, paid_at, reconciled_at, voided_at, note, created_by
+        )
+        VALUES (
+            #{paymentNo}, #{purchaseOrderId}, #{supplierId}, #{paymentMethod}, #{amount},
+            #{status}, #{paidAt,jdbcType=TIMESTAMP}, #{reconciledAt,jdbcType=TIMESTAMP},
+            #{voidedAt,jdbcType=TIMESTAMP}, #{note}, #{createdBy}
+        )
+    </insert>
+
+    <select id="selectByIdForUpdate" resultType="com.apparel.erp.purchasing.domain.PurchasePayment"
+            flushCache="true" useCache="false">
+        SELECT <include refid="paymentColumns"/>
+        FROM dbo.purchase_payments WITH (UPDLOCK, ROWLOCK)
+        WHERE id = #{id}
+    </select>
+
+    <select id="findViewById" resultType="com.apparel.erp.purchasing.domain.PurchasePaymentView"
+            flushCache="true" useCache="false">
+        <include refid="paymentViewSelect"/>
+        WHERE pp.id = #{id}
+    </select>
+
+    <select id="selectViewsByPurchaseOrderId" resultType="com.apparel.erp.purchasing.domain.PurchasePaymentView"
+            flushCache="true" useCache="false">
+        <include refid="paymentViewSelect"/>
+        WHERE pp.purchase_order_id = #{purchaseOrderId}
+        ORDER BY pp.paid_at DESC, pp.id DESC
+    </select>
+
+    <select id="countActiveByPurchaseOrderId" resultType="long"
+            flushCache="true" useCache="false">
+        SELECT COUNT(*)
+        FROM dbo.purchase_payments
+        WHERE purchase_order_id = #{purchaseOrderId}
+          AND status IN (N'PENDING_CONFIRMATION', N'RECONCILED')
+    </select>
+
+    <select id="sumActiveAmountByPurchaseOrderId" resultType="java.math.BigDecimal"
+            flushCache="true" useCache="false">
+        SELECT ISNULL(SUM(amount), CAST(0.00 AS DECIMAL(18, 2)))
+        FROM dbo.purchase_payments
+        WHERE purchase_order_id = #{purchaseOrderId}
+          AND status IN (N'PENDING_CONFIRMATION', N'RECONCILED')
+    </select>
+
+    <update id="markReconciled">
+        UPDATE dbo.purchase_payments
+        SET status = N'RECONCILED',
+            reconciled_at = #{reconciledAt},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+    <update id="markVoided">
+        UPDATE dbo.purchase_payments
+        SET status = N'VOIDED',
+            voided_at = #{voidedAt},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

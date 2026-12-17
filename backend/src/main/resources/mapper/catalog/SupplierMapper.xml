@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.catalog.mapper.SupplierMapper">
+
+    <sql id="supplierColumns">
+        id, supplier_code, name, contact_name, phone, bank_account, note, is_active, created_at, updated_at
+    </sql>
+
+    <sql id="supplierWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    supplier_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR name LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR contact_name LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="isActive != null">
+                AND is_active = #{isActive}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findById" resultType="com.apparel.erp.catalog.domain.Supplier">
+        SELECT <include refid="supplierColumns"/>
+        FROM dbo.suppliers
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.apparel.erp.catalog.domain.Supplier"
+            flushCache="true" useCache="false">
+        SELECT <include refid="supplierColumns"/>
+        FROM dbo.suppliers WITH (UPDLOCK, ROWLOCK)
+        WHERE id = #{supplierId}
+    </select>
+
+    <select id="findBySupplierCode" resultType="com.apparel.erp.catalog.domain.Supplier">
+        SELECT <include refid="supplierColumns"/>
+        FROM dbo.suppliers
+        WHERE supplier_code = #{supplierCode}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        FROM dbo.suppliers
+        <include refid="supplierWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.catalog.domain.Supplier">
+        SELECT <include refid="supplierColumns"/>
+        FROM dbo.suppliers
+        <include refid="supplierWhere"/>
+        ORDER BY created_at DESC, id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <insert id="insert" parameterType="com.apparel.erp.catalog.domain.Supplier"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.suppliers (supplier_code, name, contact_name, phone, bank_account, note, is_active)
+        VALUES (#{supplierCode}, #{name}, #{contactName}, #{phone}, #{bankAccount}, #{note}, #{isActive})
+    </insert>
+
+    <update id="update" parameterType="com.apparel.erp.catalog.domain.Supplier">
+        UPDATE dbo.suppliers
+        SET name = #{name},
+            contact_name = #{contactName},
+            phone = #{phone},
+            bank_account = #{bankAccount},
+            note = #{note},
+            is_active = #{isActive},
+            updated_at = SYSUTCDATETIME()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

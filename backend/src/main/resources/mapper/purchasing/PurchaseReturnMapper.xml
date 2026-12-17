@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.apparel.erp.purchasing.mapper.PurchaseReturnMapper">
+
+    <sql id="prViewSelect">
+        SELECT
+            pr.id,
+            pr.return_no,
+            pr.supplier_id,
+            sup.supplier_code,
+            sup.name AS supplier_name,
+            pr.status,
+            pr.credit_refund_amount,
+            pr.deducted_inventory_cost,
+            pr.returned_at,
+            pr.note,
+            pr.created_by,
+            u.display_name AS created_by_name,
+            pr.created_at
+    </sql>
+
+    <sql id="prFrom">
+        FROM dbo.purchase_returns pr
+        INNER JOIN dbo.suppliers sup ON sup.id = pr.supplier_id
+        INNER JOIN dbo.users u ON u.id = pr.created_by
+    </sql>
+
+    <sql id="prWhere">
+        <where>
+            <if test="supplierId != null">
+                AND pr.supplier_id = #{supplierId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    pr.return_no LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR pr.note LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR sup.name LIKE CONCAT(N'%', #{keyword}, N'%')
+                    OR sup.supplier_code LIKE CONCAT(N'%', #{keyword}, N'%')
+                )
+            </if>
+            <if test="startUtc != null">
+                AND pr.returned_at &gt;= #{startUtc}
+            </if>
+            <if test="endUtc != null">
+                AND pr.returned_at &lt; #{endUtc}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insertHeader" parameterType="com.apparel.erp.purchasing.domain.PurchaseReturn"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.purchase_returns (
+            return_no, supplier_id, status, credit_refund_amount,
+            deducted_inventory_cost, returned_at, note, created_by
+        )
+        VALUES (
+            #{returnNo}, #{supplierId}, #{status}, #{creditRefundAmount},
+            #{deductedInventoryCost}, #{returnedAt}, #{note}, #{createdBy}
+        )
+    </insert>
+
+    <insert id="insertItem" parameterType="com.apparel.erp.purchasing.domain.PurchaseReturnItem"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dbo.purchase_return_items (
+            purchase_return_id, sku_id, quantity, unit_cost_snapshot, refund_amount
+        )
+        VALUES (
+            #{purchaseReturnId}, #{skuId}, #{quantity}, #{unitCostSnapshot}, #{refundAmount}
+        )
+    </insert>
+
+    <select id="findViewById" resultType="com.apparel.erp.purchasing.domain.PurchaseReturnView"
+            flushCache="true" useCache="false">
+        <include refid="prViewSelect"/>
+        <include refid="prFrom"/>
+        WHERE pr.id = #{id}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*)
+        <include refid="prFrom"/>
+        <include refid="prWhere"/>
+    </select>
+
+    <select id="selectPageByCondition" resultType="com.apparel.erp.purchasing.domain.PurchaseReturnView">
+        <include refid="prViewSelect"/>
+        <include refid="prFrom"/>
+        <include refid="prWhere"/>
+        ORDER BY pr.returned_at DESC, pr.id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="selectItemsByReturnIds" resultType="com.apparel.erp.purchasing.domain.PurchaseReturnItemView"
+            flushCache="true" useCache="false">
+        SELECT
+            i.id,
+            i.purchase_return_id,
+            i.sku_id,
+            s.internal_sku_code,
+            sp.name AS spu_name,
+            s.color,
+            s.size,
+            i.quantity,
+            i.unit_cost_snapshot,
+            i.refund_amount
+        FROM dbo.purchase_return_items i
+        INNER JOIN dbo.skus s ON s.id = i.sku_id
+        INNER JOIN dbo.spus sp ON sp.id = s.spu_id
+        WHERE i.purchase_return_id IN
+        <foreach collection="returnIds" item="returnId" open="(" separator="," close=")">
+            #{returnId}
+        </foreach>
+        ORDER BY i.purchase_return_id ASC, i.id ASC
+    </select>
+
+</mapper>
